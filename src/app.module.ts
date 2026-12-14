@@ -7,6 +7,7 @@ import { KaryawanModule } from './karyawan/karyawan.module';
 import { AbsensiModule } from './absensi/absensi.module';
 import { Karyawan } from './karyawan/entities/karyawan.entity';
 import { Absensi } from './absensi/entities/absensi.entity';
+import { AutentikasiModule } from './autentikasi/autentikasi.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { Absensi } from './absensi/entities/absensi.entity';
     }),
     KaryawanModule,
     AbsensiModule,
+    AutentikasiModule,
   ],
   controllers: [AppController],
   providers: [AppService],
