@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { AppController } from './app.controller';
@@ -8,8 +8,7 @@ import { AppService } from './app.service';
 import { KaryawanModule } from './karyawan/karyawan.module';
 import { AbsensiModule } from './absensi/absensi.module';
 import { AutentikasiModule } from './autentikasi/autentikasi.module';
-import { Karyawan } from './karyawan/entities/karyawan.entity';
-import { Absensi } from './absensi/entities/absensi.entity';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
   imports: [
@@ -18,35 +17,40 @@ import { Absensi } from './absensi/entities/absensi.entity';
       rootPath: join(process.cwd(), 'uploads'),
       serveRoot: '/uploads',
     }),
-    TypeOrmModule.forRootAsync({
-      name: 'koneksiKaryawan',
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'mysql',
-        host: config.get<string>('DB_HOST'),
-        port: config.get<number>('DB_PORT'),
-        username: config.get<string>('DB_USERNAME'),
-        password: config.get<string>('DB_PASSWORD'),
-        database: config.get<string>('DB_KARYAWAN'),
-        entities: [Karyawan],
-        synchronize: true,
-      }),
-    }),
-    TypeOrmModule.forRootAsync({
-      name: 'koneksiAbsensi',
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'mysql',
-        host: config.get<string>('DB_HOST'),
-        port: config.get<number>('DB_PORT'),
-        username: config.get<string>('DB_USERNAME'),
-        password: config.get<string>('DB_PASSWORD'),
-        database: config.get<string>('DB_ABSENSI'),
-        entities: [Absensi],
-        synchronize: true,
-      }),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 3,
+      },
+    ]),
+    ClientsModule.registerAsync({
+      isGlobal: true,
+      clients: [
+        {
+          name: 'KARYAWAN_SERVICE',
+          imports: [ConfigModule],
+          inject: [ConfigService],
+          useFactory: (config: ConfigService) => ({
+            transport: Transport.TCP,
+            options: {
+              host: config.get<string>('KARYAWAN_SERVICE_HOST', '127.0.0.1'),
+              port: Number(config.get<string>('KARYAWAN_SERVICE_PORT', '3002')),
+            },
+          }),
+        },
+        {
+          name: 'ABSENSI_SERVICE',
+          imports: [ConfigModule],
+          inject: [ConfigService],
+          useFactory: (config: ConfigService) => ({
+            transport: Transport.TCP,
+            options: {
+              host: config.get<string>('ABSENSI_SERVICE_HOST', '127.0.0.1'),
+              port: Number(config.get<string>('ABSENSI_SERVICE_PORT', '3003')),
+            },
+          }),
+        },
+      ],
     }),
     KaryawanModule,
     AbsensiModule,
@@ -55,4 +59,4 @@ import { Absensi } from './absensi/entities/absensi.entity';
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule { }
+export class AppModule {}

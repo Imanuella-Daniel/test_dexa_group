@@ -17,7 +17,7 @@ export class KaryawanService implements OnModuleInit {
   constructor(
     @InjectRepository(Karyawan, 'koneksiKaryawan')
     private readonly karyawanRepo: Repository<Karyawan>,
-  ) { }
+  ) {}
 
   async onModuleInit() {
     const jumlahData = await this.karyawanRepo.count();
@@ -104,6 +104,15 @@ export class KaryawanService implements OnModuleInit {
 
   async update(id: number, dto: UpdateKaryawanDto) {
     const karyawan = await this.findOne(id);
+
+    if (dto.email && dto.email !== karyawan.email) {
+      const emailTerpakai = await this.karyawanRepo.findOne({
+        where: { email: dto.email },
+      });
+      if (emailTerpakai) {
+        throw new BadRequestException('Email sudah terdaftar');
+      }
+    }
 
     if (dto.password) {
       dto.password = await bcrypt.hash(dto.password, 10);

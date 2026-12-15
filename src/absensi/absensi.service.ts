@@ -7,12 +7,19 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Absensi, StatusAbsensi } from './entities/absensi.entity';
 
+function formatTanggalLokal(tanggal: Date): string {
+  const tahun = tanggal.getFullYear();
+  const bulan = String(tanggal.getMonth() + 1).padStart(2, '0');
+  const hari = String(tanggal.getDate()).padStart(2, '0');
+  return `${tahun}-${bulan}-${hari}`;
+}
+
 @Injectable()
 export class AbsensiService {
   constructor(
     @InjectRepository(Absensi, 'koneksiAbsensi')
     private readonly absensiRepo: Repository<Absensi>,
-  ) { }
+  ) {}
 
   async clockIn(user: any, namaFoto: string) {
     if (!namaFoto) {
@@ -20,7 +27,7 @@ export class AbsensiService {
     }
 
     const sekarang = new Date();
-    const tanggalHariIni = sekarang.toISOString().split('T')[0];
+    const tanggalHariIni = formatTanggalLokal(sekarang);
 
     const sudahAbsen = await this.absensiRepo.findOne({
       where: {
@@ -30,7 +37,9 @@ export class AbsensiService {
     });
 
     if (sudahAbsen) {
-      throw new BadRequestException('Anda sudah melakukan absen masuk hari ini');
+      throw new BadRequestException(
+        'Anda sudah melakukan absen masuk hari ini',
+      );
     }
 
     const jam = sekarang.getHours();
@@ -56,7 +65,7 @@ export class AbsensiService {
 
   async clockOut(user: any) {
     const sekarang = new Date();
-    const tanggalHariIni = sekarang.toISOString().split('T')[0];
+    const tanggalHariIni = formatTanggalLokal(sekarang);
 
     const absenHariIni = await this.absensiRepo.findOne({
       where: {
@@ -70,7 +79,9 @@ export class AbsensiService {
     }
 
     if (absenHariIni.jam_pulang) {
-      throw new BadRequestException('Anda sudah melakukan absen pulang hari ini');
+      throw new BadRequestException(
+        'Anda sudah melakukan absen pulang hari ini',
+      );
     }
 
     absenHariIni.jam_pulang = sekarang;

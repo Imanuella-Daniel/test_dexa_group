@@ -4,23 +4,23 @@ import { PassportModule } from '@nestjs/passport';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AutentikasiService } from './autentikasi.service';
 import { AutentikasiController } from './autentikasi.controller';
-import { KaryawanModule } from '../karyawan/karyawan.module';
 import { JwtStrategy } from './jwt.strategy';
 
 @Module({
   imports: [
-    KaryawanModule,
     PassportModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         secret: config.get<string>('JWT_SECRET'),
-        signOptions: { expiresIn: '1d' },
+        signOptions: {
+          expiresIn: (config.get<string>('JWT_EXPIRES_IN') ?? '1d') as any,
+        },
       }),
     }),
   ],
   controllers: [AutentikasiController],
   providers: [AutentikasiService, JwtStrategy],
 })
-export class AutentikasiModule { }
+export class AutentikasiModule {}

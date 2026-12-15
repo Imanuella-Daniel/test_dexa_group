@@ -11,18 +11,23 @@ import {
   UploadedFile,
   BadRequestException,
   ForbiddenException,
+  Inject,
 } from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
-import { AbsensiService } from './absensi.service';
 import { CreateAbsensiDto } from './dto/create-absensi.dto';
 import { JwtAuthGuard } from '../autentikasi/jwt-auth.guard';
+import { sendToMicroservice } from '../common/rpc/rpc-exception.util';
 
 @UseGuards(JwtAuthGuard)
 @Controller('absensi')
 export class AbsensiController {
-  constructor(private readonly absensiService: AbsensiService) { }
+  constructor(
+    @Inject('ABSENSI_SERVICE')
+    private readonly absensiClient: ClientProxy,
+  ) {}
 
   @Post('clock-in')
   @UseInterceptors(
@@ -37,7 +42,9 @@ export class AbsensiController {
       fileFilter: (_req, file, cb) => {
         if (!file.mimetype.match(/\/(jpg|jpeg|png)$/)) {
           return cb(
-            new BadRequestException('Hanya file gambar JPG, JPEG, atau PNG yang diperbolehkan'),
+            new BadRequestException(
+              'Hanya file gambar JPG, JPEG, atau PNG yang diperbolehkan',
+            ),
             false,
           );
         }
@@ -49,19 +56,31 @@ export class AbsensiController {
   clockIn(
     @Req() req: any,
     @UploadedFile() file: Express.Multer.File,
-    @Body() dto: CreateAbsensiDto,
+    @Body() _dto: CreateAbsensiDto,
   ) {
-    return this.absensiService.clockIn(req.user, file?.filename);
+    return sendToMicroservice(
+      this.absensiClient,
+      { cmd: 'absensi.clockIn' },
+      { user: req.user, namaFoto: file?.filename },
+    );
   }
 
   @Patch('clock-out')
   clockOut(@Req() req: any) {
-    return this.absensiService.clockOut(req.user);
+    return sendToMicroservice(
+      this.absensiClient,
+      { cmd: 'absensi.clockOut' },
+      { user: req.user },
+    );
   }
 
   @Get('riwayat-saya')
   riwayatSaya(@Req() req: any) {
-    return this.absensiService.riwayatSaya(req.user.id);
+    return sendToMicroservice(
+      this.absensiClient,
+      { cmd: 'absensi.riwayatSaya' },
+      { idKaryawan: req.user.id },
+    );
   }
 
   @Get('monitoring')
@@ -71,8 +90,14 @@ export class AbsensiController {
     @Query('departemen') departemen?: string,
   ) {
     if (req.user.peran !== 'ADMIN_HRD') {
-      throw new ForbiddenException('Hanya Admin HRD yang dapat mengakses monitoring absensi');
+      throw new ForbiddenException(
+        'Hanya Admin HRD yang dapat mengakses monitoring absensi',
+      );
     }
-    return this.absensiService.semuaAbsensi(tanggal, departemen);
+    return sendToMicroservice(
+      this.absensiClient,
+      { cmd: 'absensi.monitoring' },
+      { tanggal, departemen },
+    );
   }
 }

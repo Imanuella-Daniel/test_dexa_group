@@ -35,7 +35,7 @@ export class Karyawan {
   jabatan: string;
 
   @Column({
-    type: 'enum',
+    type: 'simple-enum',
     enum: PeranKaryawan,
     default: PeranKaryawan.KARYAWAN,
   })
