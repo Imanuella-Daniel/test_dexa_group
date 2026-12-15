@@ -21,13 +21,14 @@ const DEFAULT_DB_PORTS: Record<SupportedDbType, number> = {
 };
 
 const DEFAULT_DB_NAMES: Record<string, string> = {
+  AUTH: 'db_auth',
   KARYAWAN: 'db_employee',
   ABSENSI: 'db_attendance',
 };
 
 export function buildDatabaseOptions(
   config: ConfigService,
-  serviceKey: 'KARYAWAN' | 'ABSENSI',
+  serviceKey: 'AUTH' | 'KARYAWAN' | 'ABSENSI',
   entities: Function[],
 ): TypeOrmModuleOptions {
   const rawType = (

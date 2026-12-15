@@ -14,6 +14,7 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "start:gateway": "node dist/gateway.main",
+    "start:auth": "node dist/microservices/auth/auth.main",
     "start:karyawan": "node dist/microservices/karyawan/karyawan.main",
     "start:absensi": "node dist/microservices/absensi/absensi.main",
     "lint": "oxlint --type-aware src/ test/",

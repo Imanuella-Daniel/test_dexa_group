@@ -1,44 +1,44 @@
 import {
-    IsEmail,
-    IsEnum,
-    IsNotEmpty,
-    IsOptional,
-    IsString,
-    MinLength,
-    IsBoolean,
+  IsEmail,
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MinLength,
+  IsBoolean,
 } from 'class-validator';
-import { PeranKaryawan } from '../entities/karyawan.entity';
+import { PeranPengguna } from '../../autentikasi/entities/pengguna.entity';
 
 export class CreateKaryawanDto {
-    @IsOptional()
-    @IsString()
-    nip?: string;
+  @IsOptional()
+  @IsString()
+  nip?: string;
 
-    @IsNotEmpty({ message: 'Nama lengkap wajib diisi' })
-    @IsString()
-    nama: string;
+  @IsNotEmpty({ message: 'Nama lengkap wajib diisi' })
+  @IsString()
+  nama: string;
 
-    @IsNotEmpty({ message: 'Email wajib diisi' })
-    @IsEmail({}, { message: 'Format email tidak valid' })
-    email: string;
+  @IsNotEmpty({ message: 'Email wajib diisi' })
+  @IsEmail({}, { message: 'Format email tidak valid' })
+  email: string;
 
-    @IsNotEmpty({ message: 'Password wajib diisi' })
-    @MinLength(6, { message: 'Password minimal 6 karakter' })
-    password: string;
+  @IsNotEmpty({ message: 'Password wajib diisi' })
+  @MinLength(6, { message: 'Password minimal 6 karakter' })
+  password: string;
 
-    @IsNotEmpty({ message: 'Departemen wajib diisi' })
-    @IsString()
-    departemen: string;
+  @IsNotEmpty({ message: 'Departemen wajib diisi' })
+  @IsString()
+  departemen: string;
 
-    @IsNotEmpty({ message: 'Jabatan wajib diisi' })
-    @IsString()
-    jabatan: string;
+  @IsNotEmpty({ message: 'Jabatan wajib diisi' })
+  @IsString()
+  jabatan: string;
 
-    @IsOptional()
-    @IsEnum(PeranKaryawan)
-    peran?: PeranKaryawan;
+  @IsOptional()
+  @IsEnum(PeranPengguna)
+  peran?: PeranPengguna;
 
-    @IsOptional()
-    @IsBoolean()
-    status_aktif?: boolean;
+  @IsOptional()
+  @IsBoolean()
+  status_aktif?: boolean;
 }

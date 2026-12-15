@@ -25,11 +25,6 @@ export class KaryawanMicroserviceController {
     return this.karyawanService.findOne(payload.id);
   }
 
-  @MessagePattern({ cmd: 'karyawan.findByEmailWithPassword' })
-  findByEmailWithPassword(@Payload() payload: { email: string }) {
-    return this.karyawanService.findByEmailWithPassword(payload.email);
-  }
-
   @MessagePattern({ cmd: 'karyawan.update' })
   update(@Payload() payload: { id: number; dto: UpdateKaryawanDto }) {
     return this.karyawanService.update(payload.id, payload.dto);

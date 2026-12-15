@@ -5,22 +5,24 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-    constructor(configService: ConfigService) {
-        super({
-            jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-            ignoreExpiration: false,
-            secretOrKey: configService.get<string>('JWT_SECRET')!,
-        });
-    }
+  constructor(configService: ConfigService) {
+    super({
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ignoreExpiration: false,
+      secretOrKey: configService.get<string>('JWT_SECRET')!,
+    });
+  }
 
-    async validate(payload: any) {
-        return {
-            id: payload.sub,
-            nip: payload.nip,
-            nama: payload.nama,
-            email: payload.email,
-            departemen: payload.departemen,
-            peran: payload.peran,
-        };
-    }
+  async validate(payload: {
+    sub?: number;
+    id_karyawan?: number;
+    peran: string;
+  }) {
+    const idKaryawan = payload.id_karyawan ?? payload.sub;
+    return {
+      id: idKaryawan,
+      id_karyawan: idKaryawan,
+      peran: payload.peran,
+    };
+  }
 }

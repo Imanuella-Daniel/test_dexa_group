@@ -12,7 +12,9 @@ export enum StatusAbsensi {
   TERLAMBAT = 'TERLAMBAT',
 }
 
-@Index(['id_karyawan', 'tanggal_absen'])
+@Index(['id_karyawan', 'tanggal_absen'], { unique: true })
+@Index(['tanggal_absen'])
+@Index(['departemen', 'tanggal_absen'])
 @Entity('absensi')
 export class Absensi {
   @PrimaryGeneratedColumn()
@@ -27,7 +29,7 @@ export class Absensi {
   @Column({ type: 'varchar', length: 100 })
   nama_karyawan: string;
 
-  @Column({ type: 'varchar', length: 50 })
+  @Column({ type: 'varchar', length: 100 })
   departemen: string;
 
   @Column({ type: 'date' })

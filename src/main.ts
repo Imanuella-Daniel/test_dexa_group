@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { bootstrapGateway, loadEnvIfExists } from './gateway.bootstrap';
+import { AuthMicroserviceModule } from './microservices/auth/auth-ms.module';
 import { KaryawanMicroserviceModule } from './microservices/karyawan/karyawan-ms.module';
 import { AbsensiMicroserviceModule } from './microservices/absensi/absensi-ms.module';
 
@@ -8,6 +9,18 @@ async function bootstrap() {
   loadEnvIfExists();
 
   if (process.env.GATEWAY_ONLY !== 'true') {
+    const authHost = process.env.AUTH_SERVICE_HOST ?? '127.0.0.1';
+    const authPort = Number(process.env.AUTH_SERVICE_PORT ?? 3004);
+    const authMs = await NestFactory.createMicroservice<MicroserviceOptions>(
+      AuthMicroserviceModule,
+      {
+        transport: Transport.TCP,
+        options: { host: authHost, port: authPort },
+      },
+    );
+    await authMs.listen();
+    console.log(`Auth Microservice aktif di TCP ${authHost}:${authPort}`);
+
     const karyawanHost = process.env.KARYAWAN_SERVICE_HOST ?? '127.0.0.1';
     const karyawanPort = Number(process.env.KARYAWAN_SERVICE_PORT ?? 3002);
     const karyawanMs =

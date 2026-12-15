@@ -1,56 +1,54 @@
-import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { Inject, Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import * as bcrypt from 'bcrypt';
 import { sendToMicroservice } from '../common/rpc/rpc-exception.util';
 import { Karyawan } from '../karyawan/entities/karyawan.entity';
 import { LoginDto } from './dto/login.dto';
 
+interface AuthLoginResult {
+  access_token: string;
+  pengguna: {
+    id: number;
+    id_karyawan: number;
+    email: string;
+    peran: string;
+    status_aktif: boolean;
+    terakhir_login: Date | null;
+  };
+}
+
 @Injectable()
 export class AutentikasiService {
   constructor(
+    @Inject('AUTH_SERVICE')
+    private readonly authClient: ClientProxy,
     @Inject('KARYAWAN_SERVICE')
     private readonly karyawanClient: ClientProxy,
-    private readonly jwtService: JwtService,
   ) {}
 
   async login(dto: LoginDto) {
-    const karyawan = await sendToMicroservice<Karyawan | null>(
-      this.karyawanClient,
-      { cmd: 'karyawan.findByEmailWithPassword' },
-      { email: dto.email },
+    const authResult = await sendToMicroservice<AuthLoginResult>(
+      this.authClient,
+      { cmd: 'auth.login' },
+      { email: dto.email, password: dto.password },
     );
 
-    if (!karyawan || !karyawan.status_aktif) {
-      throw new UnauthorizedException(
-        'Email tidak terdaftar atau akun nonaktif',
-      );
-    }
-
-    const passwordCocok = await bcrypt.compare(dto.password, karyawan.password);
-    if (!passwordCocok) {
-      throw new UnauthorizedException('Password salah');
-    }
-
-    const payload = {
-      sub: karyawan.id,
-      nip: karyawan.nip,
-      nama: karyawan.nama,
-      email: karyawan.email,
-      departemen: karyawan.departemen,
-      peran: karyawan.peran,
-    };
+    const karyawan = await sendToMicroservice<Karyawan>(
+      this.karyawanClient,
+      { cmd: 'karyawan.findOne' },
+      { id: authResult.pengguna.id_karyawan },
+    );
 
     return {
-      access_token: this.jwtService.sign(payload),
+      access_token: authResult.access_token,
       user: {
         id: karyawan.id,
+        id_karyawan: karyawan.id,
         nip: karyawan.nip,
         nama: karyawan.nama,
-        email: karyawan.email,
+        email: authResult.pengguna.email,
         departemen: karyawan.departemen,
         jabatan: karyawan.jabatan,
-        peran: karyawan.peran,
+        peran: authResult.pengguna.peran,
       },
     };
   }

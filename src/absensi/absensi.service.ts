@@ -1,10 +1,15 @@
 import {
   Injectable,
+  Inject,
   BadRequestException,
+  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { sendToMicroservice } from '../common/rpc/rpc-exception.util';
+import { Karyawan } from '../karyawan/entities/karyawan.entity';
 import { Absensi, StatusAbsensi } from './entities/absensi.entity';
 
 function formatTanggalLokal(tanggal: Date): string {
@@ -19,19 +24,31 @@ export class AbsensiService {
   constructor(
     @InjectRepository(Absensi, 'koneksiAbsensi')
     private readonly absensiRepo: Repository<Absensi>,
+    @Inject('KARYAWAN_SERVICE')
+    private readonly karyawanClient: ClientProxy,
   ) {}
 
-  async clockIn(user: any, namaFoto: string) {
+  async clockIn(user: { id: number }, namaFoto: string) {
     if (!namaFoto) {
       throw new BadRequestException('Foto bukti WFH wajib diunggah');
     }
 
-    const sekarang = new Date();
+    const karyawan = await sendToMicroservice<Karyawan>(
+      this.karyawanClient,
+      { cmd: 'karyawan.findOne' },
+      { id: user.id },
+    );
+
+    if (!karyawan.status_aktif) {
+      throw new ForbiddenException('Akun karyawan tidak aktif');
+    }
+
+    const sekarang = new Date(); // bukan diambil dari browser/laptop user.
     const tanggalHariIni = formatTanggalLokal(sekarang);
 
     const sudahAbsen = await this.absensiRepo.findOne({
       where: {
-        id_karyawan: user.id,
+        id_karyawan: karyawan.id,
         tanggal_absen: tanggalHariIni,
       },
     });
@@ -50,10 +67,10 @@ export class AbsensiService {
         : StatusAbsensi.TEPAT_WAKTU;
 
     const absenBaru = this.absensiRepo.create({
-      id_karyawan: user.id,
-      nip_karyawan: user.nip,
-      nama_karyawan: user.nama,
-      departemen: user.departemen,
+      id_karyawan: karyawan.id,
+      nip_karyawan: karyawan.nip,
+      nama_karyawan: karyawan.nama,
+      departemen: karyawan.departemen,
       tanggal_absen: tanggalHariIni,
       jam_masuk: sekarang,
       nama_foto: namaFoto,
@@ -63,7 +80,7 @@ export class AbsensiService {
     return this.absensiRepo.save(absenBaru);
   }
 
-  async clockOut(user: any) {
+  async clockOut(user: { id: number }) {
     const sekarang = new Date();
     const tanggalHariIni = formatTanggalLokal(sekarang);
 

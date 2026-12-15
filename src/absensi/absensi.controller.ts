@@ -17,7 +17,6 @@ import { ClientProxy } from '@nestjs/microservices';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
-import { CreateAbsensiDto } from './dto/create-absensi.dto';
 import { JwtAuthGuard } from '../autentikasi/jwt-auth.guard';
 import { sendToMicroservice } from '../common/rpc/rpc-exception.util';
 
@@ -53,15 +52,11 @@ export class AbsensiController {
       limits: { fileSize: 5 * 1024 * 1024 },
     }),
   )
-  clockIn(
-    @Req() req: any,
-    @UploadedFile() file: Express.Multer.File,
-    @Body() _dto: CreateAbsensiDto,
-  ) {
+  clockIn(@Req() req: any, @UploadedFile() file: Express.Multer.File) {
     return sendToMicroservice(
       this.absensiClient,
       { cmd: 'absensi.clockIn' },
-      { user: req.user, namaFoto: file?.filename },
+      { user: req.user, namaFoto: file?.filename }, //tidak menerima input tanggal atau jam dari request body user—hanya menerima token JWT (req.user) dan file foto.
     );
   }
 
