@@ -3,6 +3,7 @@ import {
   ConflictException,
   NotFoundException,
   OnModuleInit,
+  BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -50,17 +51,27 @@ export class KaryawanService implements OnModuleInit {
   }
 
   async create(dto: CreateKaryawanDto) {
-    const cekDuplikat = await this.karyawanRepo.findOne({
-      where: [{ email: dto.email }, { nip: dto.nip }],
+    const emailAda = await this.karyawanRepo.findOne({
+      where: { email: dto.email },
     });
+    if (emailAda) {
+      throw new BadRequestException('Email sudah terdaftar');
+    }
 
-    if (cekDuplikat) {
-      throw new ConflictException('NIP atau Email sudah terdaftar');
+    let nipFinal = dto.nip;
+    if (!nipFinal) {
+      const karyawanTerakhir = await this.karyawanRepo.findOne({
+        where: {},
+        order: { id: 'DESC' },
+      });
+      const nomorUrut = karyawanTerakhir ? karyawanTerakhir.id + 1 : 1;
+      nipFinal = `EMP-${String(nomorUrut).padStart(3, '0')}`;
     }
 
     const hashedPassword = await bcrypt.hash(dto.password, 10);
     const karyawanBaru = this.karyawanRepo.create({
       ...dto,
+      nip: nipFinal,
       password: hashedPassword,
     });
 
@@ -106,7 +117,8 @@ export class KaryawanService implements OnModuleInit {
 
   async remove(id: number) {
     const karyawan = await this.findOne(id);
-    await this.karyawanRepo.remove(karyawan);
-    return { message: `Data karyawan ${karyawan.nama} berhasil dihapus` };
+    karyawan.status_aktif = false;
+    await this.karyawanRepo.save(karyawan);
+    return { message: `Data karyawan ${karyawan.nama} berhasil dinonaktifkan` };
   }
 }

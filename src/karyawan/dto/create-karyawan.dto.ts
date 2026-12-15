@@ -10,9 +10,9 @@ import {
 import { PeranKaryawan } from '../entities/karyawan.entity';
 
 export class CreateKaryawanDto {
-    @IsNotEmpty({ message: 'NIP wajib diisi' })
+    @IsOptional()
     @IsString()
-    nip: string;
+    nip?: string;
 
     @IsNotEmpty({ message: 'Nama lengkap wajib diisi' })
     @IsString()

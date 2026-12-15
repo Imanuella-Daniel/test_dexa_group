@@ -40,9 +40,6 @@ export class Absensi {
     @Column({ type: 'varchar', length: 255 })
     nama_foto: string;
 
-    @Column({ type: 'text', nullable: true })
-    catatan: string | null;
-
     @Column({
         type: 'enum',
         enum: StatusAbsensi,

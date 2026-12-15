@@ -51,7 +51,7 @@ export class AbsensiController {
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: CreateAbsensiDto,
   ) {
-    return this.absensiService.clockIn(req.user, file?.filename, dto);
+    return this.absensiService.clockIn(req.user, file?.filename);
   }
 
   @Patch('clock-out')

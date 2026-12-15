@@ -6,7 +6,6 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Absensi, StatusAbsensi } from './entities/absensi.entity';
-import { CreateAbsensiDto } from './dto/create-absensi.dto';
 
 @Injectable()
 export class AbsensiService {
@@ -15,7 +14,7 @@ export class AbsensiService {
     private readonly absensiRepo: Repository<Absensi>,
   ) { }
 
-  async clockIn(user: any, namaFoto: string, dto: CreateAbsensiDto) {
+  async clockIn(user: any, namaFoto: string) {
     if (!namaFoto) {
       throw new BadRequestException('Foto bukti WFH wajib diunggah');
     }
@@ -49,7 +48,6 @@ export class AbsensiService {
       tanggal_absen: tanggalHariIni,
       jam_masuk: sekarang,
       nama_foto: namaFoto,
-      catatan: dto.catatan ?? null,
       status,
     });
 
